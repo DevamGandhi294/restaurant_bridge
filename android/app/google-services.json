@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "847721735591",
+    "project_id": "restaurantbridge-8d555",
+    "storage_bucket": "restaurantbridge-8d555.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:847721735591:android:387206b2b4683d4c584282",
+        "android_client_info": {
+          "package_name": "com.example.cafebridge"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCDXML40wP5SYAo82XLhbfsoKEoY-rnV1c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
