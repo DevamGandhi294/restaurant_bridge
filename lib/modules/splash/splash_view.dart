@@ -14,16 +14,21 @@ class SplashView extends GetView<SplashController> {
 
   @override
   Widget build(BuildContext context) {
+    // Force controller initialization since it's lazy-loaded and not used in UI
+    final _ = controller;
+
     return Scaffold(
       backgroundColor: const Color(0xFFE65100),
       body: SafeArea(
-        child: Column(
-          children: [
-            // ── Center section: logo + wordmark ──────────────────────────
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            children: [
+              // ── Center section: logo + wordmark ──────────────────────────
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
                   // Logo card (white rounded container, matches mockup)
                   _LogoCard(),
                   const SizedBox(height: 32),
@@ -89,6 +94,7 @@ class SplashView extends GetView<SplashController> {
             ),
           ],
         ),
+        ),
       ),
     );
   }
@@ -115,30 +121,25 @@ class _LogoCard extends StatelessWidget {
         ],
       ),
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Image.asset(
-          'assets/images/logo.png',
-          fit: BoxFit.contain,
-          // Fallback widget if asset not registered yet
-          errorBuilder: (_, __, ___) => const Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.coffee_rounded, size: 42, color: Color(0xFFB94A1A)),
-                SizedBox(height: 6),
-                Text(
-                  'Cafe\nBridge',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF3D3D3D),
-                  ),
+      child: const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.coffee_rounded, size: 42, color: Color(0xFFB94A1A)),
+              SizedBox(height: 6),
+              Text(
+                'Cafe\nBridge',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF3D3D3D),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

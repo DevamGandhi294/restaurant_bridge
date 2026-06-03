@@ -30,62 +30,50 @@ class AppPages {
     GetPage(
       name: AppRoutes.splash,
       page: () => SplashView(),
-      binding: BindingsBuilder(() => Get.put(SplashController())),
     ),
     GetPage(
       name: AppRoutes.login,
       page: () => LoginView(),
-      binding: BindingsBuilder(() => Get.put(LoginController())),
     ),
     GetPage(
       name: AppRoutes.register,
       page: () => RegisterView(),
-      binding: BindingsBuilder(() => Get.put(RegisterController())),
     ),
     GetPage(
       name: AppRoutes.home,
       page: () => HomeView(),
-      binding: BindingsBuilder(() => Get.put(HomeController())),
     ),
     GetPage(
       name: AppRoutes.waiterTableList,
       page: () => TableListView(),
-      binding: BindingsBuilder(() => Get.put(TableListController())),
     ),
     GetPage(
       name: AppRoutes.waiterTableOrder,
       page: () => TableOrderView(),
-      binding: BindingsBuilder(() => Get.put(TableOrderController())),
     ),
     GetPage(
       name: AppRoutes.waiterMenuSelect,
       page: () => MenuSelectView(),
-      binding: BindingsBuilder(() => Get.put(MenuSelectController())),
     ),
     GetPage(
       name: AppRoutes.chef,
       page: () => ChefView(),
-      binding: BindingsBuilder(() => Get.put(ChefController())),
     ),
     GetPage(
       name: AppRoutes.profile,
       page: () => ProfileView(),
-      binding: BindingsBuilder(() => Get.put(ProfileController())),
     ),
     GetPage(
       name: AppRoutes.ownerRevenue,
       page: () => RevenueView(),
-      binding: BindingsBuilder(() => Get.put(RevenueController())),
     ),
     GetPage(
       name: AppRoutes.ownerMenuManagement,
       page: () => MenuManagementView(),
-      binding: BindingsBuilder(() => Get.put(MenuManagementController())),
     ),
     GetPage(
       name: AppRoutes.ownerTableManagement,
       page: () => TableManagementView(),
-      binding: BindingsBuilder(() => Get.put(TableManagementController())),
     ),
   ];
 }

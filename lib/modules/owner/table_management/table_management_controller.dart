@@ -15,7 +15,7 @@ class TableManagementController extends GetxController {
 
   StreamSubscription? _tablesSub;
 
-  String get restaurantId => _box.read<String>('restaurantId') ?? '';
+  String get restaurantId => _box.read<String>('restaurant_id') ?? '';
 
   @override
   void onInit() {
@@ -35,6 +35,7 @@ class TableManagementController extends GetxController {
       isLoading.value = false;
       return;
     }
+    _tablesSub?.cancel();
     _tablesSub = _firebaseService.tablesStream(restaurantId).listen((data) {
       // Sort tables by table_number to ensure correct display order
       data.sort((a, b) => a.tableNumber.compareTo(b.tableNumber));
@@ -44,6 +45,13 @@ class TableManagementController extends GetxController {
       errorMsg.value = 'Failed to load tables: $e';
       isLoading.value = false;
     });
+  }
+
+  /// Public method to re-trigger table loading (safe to call from view)
+  void refreshTables() {
+    isLoading.value = true;
+    errorMsg.value = '';
+    _listenTables();
   }
 
   Future<void> addTable() async {

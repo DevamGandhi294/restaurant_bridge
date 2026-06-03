@@ -79,22 +79,25 @@ class _NavItem extends StatelessWidget {
         children: [
           if (active)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 10),
+              width: 44,
+              height: 30,
               decoration: BoxDecoration(
                 color: activeColor,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(20),
               ),
-              child: Icon(icon, color: Colors.white, size: 22),
+              child: Icon(icon, color: Colors.white, size: 18),
             )
           else
-            Icon(icon, color: Colors.grey.shade500, size: 24),
-          if (!active) ...[
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+            Icon(icon, color: Colors.grey.shade500, size: 22),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              color: active ? activeColor : Colors.grey.shade500,
+              fontWeight: active ? FontWeight.w600 : FontWeight.normal,
             ),
-          ],
+          ),
         ],
       ),
     );

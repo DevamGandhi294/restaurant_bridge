@@ -9,6 +9,7 @@ import '../../../data/models/order_model.dart';
 import '../../../data/models/restaurant_model.dart';
 import '../../../data/services/order_service.dart';
 import '../../../data/services/firebase_service.dart';
+import '../../../app/routes/app_routes.dart';
 
 class TableListController extends GetxController {
   final OrderService _orderService = Get.find<OrderService>();
@@ -35,7 +36,7 @@ class TableListController extends GetxController {
   StreamSubscription? _ordersSub;
 
   // ── Computed ───────────────────────────────────────────────────────────────
-  String get restaurantId => _box.read<String>('restaurantId') ?? '';
+  String get restaurantId => _box.read<String>('restaurant_id') ?? '';
   RestaurantModel get restaurant => _box.read<RestaurantModel>('restaurant') ??
       RestaurantModel(
         restaurantId: restaurantId,
@@ -67,7 +68,15 @@ class TableListController extends GetxController {
   OrderModel? orderFor(TableModel t) =>
       t.currentOrderId != null ? activeOrders[t.currentOrderId] : null;
 
-  int itemCount(TableModel t) => orderFor(t)?.items.fold(0, (s, i) => s + i.quantity) ?? 0;
+  int itemCount(TableModel t) {
+    final o = orderFor(t);
+    if (o == null) return 0;
+    int total = 0;
+    for (final item in o.items) {
+      total += item.quantity;
+    }
+    return total;
+  }
 
   String timeAgo(TableModel t) {
     final since = t.occupiedSince;
@@ -155,7 +164,7 @@ class TableListController extends GetxController {
       _completeMerge(table);
       return;
     }
-    Get.toNamed('/waiter/table-order', arguments: {
+    Get.toNamed(AppRoutes.waiterTableOrder, arguments: {
       'table': table,
       'order': orderFor(table),
       'restaurant': restaurant,
@@ -243,8 +252,4 @@ class TableListController extends GetxController {
       isSendingMsg.value = false;
     }
   }
-}
-
-extension on int? {
-  int? operator +(int other) {}
-}
+}

@@ -200,8 +200,7 @@ class _TableCard extends StatelessWidget {
       return GestureDetector(
         onTap: () => controller.onTableTap(table),
         onLongPress: occupied ? () => controller.onTableLongPress(table) : null,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+        child: Container(
           decoration: BoxDecoration(
             color: _kCard,
             borderRadius: BorderRadius.circular(16),

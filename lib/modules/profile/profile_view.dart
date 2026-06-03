@@ -1,3 +1,4 @@
+import 'package:cafebridge/data/models/restaurant_model.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -113,7 +114,7 @@ class ProfileView extends GetView<ProfileController> {
   }
 
   // ── Profile Card ────────────────────────────────────────────────────────────
-  Widget _buildProfileCard(restaurant) {
+  Widget _buildProfileCard(RestaurantModel restaurant) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -243,7 +244,7 @@ class ProfileView extends GetView<ProfileController> {
   }
 
   // ── GST + Phone Row ──────────────────────────────────────────────────────────
-  Widget _buildGstPhoneRow(restaurant) {
+  Widget _buildGstPhoneRow(RestaurantModel restaurant) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
@@ -419,7 +420,7 @@ class ProfileView extends GetView<ProfileController> {
   }
 
   // ── Subscription Card ────────────────────────────────────────────────────────
-  Widget _buildSubscriptionCard(restaurant) {
+  Widget _buildSubscriptionCard(RestaurantModel restaurant) {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 16),

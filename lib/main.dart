@@ -13,6 +13,7 @@
   import 'package:cafebridge/modules/profile/profile_controller.dart';
   import 'package:cafebridge/modules/owner/revenue/revenue_controller.dart';
   import 'package:cafebridge/modules/owner/menu_management/menu_management_controller.dart';
+  import 'package:cafebridge/modules/owner/table_management/table_management_controller.dart';
   import 'package:flutter/material.dart';
   import 'package:firebase_core/firebase_core.dart' hide FirebaseService;
   import 'package:get/get.dart';
@@ -53,6 +54,7 @@
     Get.lazyPut(() => ProfileController(), fenix: true);
     Get.lazyPut(() => RevenueController(), fenix: true);
     Get.lazyPut(() => MenuManagementController(), fenix: true);
+    Get.lazyPut(() => TableManagementController(), fenix: true);
 
     runApp(const CafeBridgeApp());
   }

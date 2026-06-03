@@ -17,6 +17,15 @@ class TableManagementView extends GetView<TableManagementController> {
 
   @override
   Widget build(BuildContext context) {
+    // Ensure controller is initialized (fenix: true lazy-put)
+    final _ = controller;
+    // If the controller finished loading previously but has no data, re-trigger
+    if (!controller.isLoading.value && controller.tables.isEmpty && controller.errorMsg.isEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        controller.refreshTables();
+      });
+    }
+    
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
@@ -49,6 +58,7 @@ class TableManagementView extends GetView<TableManagementController> {
         }
 
         final items = controller.tables;
+        final isProcessing = controller.isProcessing.value;
 
         return Column(
           children: [
@@ -75,8 +85,8 @@ class TableManagementView extends GetView<TableManagementController> {
                     ],
                   ),
                   ElevatedButton.icon(
-                    onPressed: controller.isProcessing.value ? null : controller.addTable,
-                    icon: controller.isProcessing.value 
+                    onPressed: isProcessing ? null : controller.addTable,
+                    icon: isProcessing 
                         ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                         : const Icon(Icons.add_rounded, size: 18),
                     label: const Text('Add Table', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -160,7 +170,7 @@ class TableManagementView extends GetView<TableManagementController> {
                       ),
                       trailing: IconButton(
                         icon: const Icon(Icons.delete_outline_rounded, color: Colors.redAccent),
-                        onPressed: isOccupied || controller.isProcessing.value
+                        onPressed: isOccupied || isProcessing
                             ? () {
                                 if (isOccupied) {
                                   Get.snackbar('Cannot Delete', 'Table ${table.tableNumber} is currently occupied.', snackPosition: SnackPosition.BOTTOM);

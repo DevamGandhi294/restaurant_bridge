@@ -36,7 +36,7 @@ class MenuSelectController extends GetxController {
   StreamSubscription?          _menuSub;
 
   // ── Computed ───────────────────────────────────────────────────────────────
-  String get restaurantId => _box.read<String>('restaurantId') ?? '';
+  String get restaurantId => _box.read<String>('restaurant_id') ?? '';
 
   List<MenuCategoryModel> get categories => menu.value?.categories ?? [];
 

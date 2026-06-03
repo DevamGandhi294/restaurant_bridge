@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../data/models/menu_model.dart';
 import '../../../data/models/order_item_model.dart';
 import 'table_order_controller.dart';
 
@@ -30,7 +31,12 @@ class TableOrderView extends GetView<TableOrderController> {
         return _OrderBody(controller: controller);
       }),
       // Bottom: Total + Send to Kitchen
-      bottomNavigationBar: Obx(() => _BottomBar(controller: controller)),
+      bottomNavigationBar: Obx(() {
+        if (controller.errorMsg.isNotEmpty || controller.isLoading.value) {
+          return const SizedBox(height: 1);
+        }
+        return _BottomBar(controller: controller);
+      }),
     );
   }
 
@@ -101,14 +107,14 @@ class _OrderBody extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // ── Current Order card ───────────────────────────────────────────
-        Obx(() => _CurrentOrderCard(controller: controller)),
+        _CurrentOrderCard(controller: controller),
         const SizedBox(height: 16),
 
         // ── Menu / category row ──────────────────────────────────────────
         // The order page also shows the inline menu (screenshot).
         // This reuses the MenuSelectView embedded, but per the screenshot
         // it is rendered inline. We replicate the category + items look.
-        Obx(() => _InlineMenuSection(controller: controller)),
+        _InlineMenuSection(controller: controller),
       ]),
     );
   }
@@ -121,99 +127,101 @@ class _CurrentOrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final o = controller.order.value;
-    if (o == null) {
+    return Obx(() {
+      final o = controller.order.value;
+      if (o == null) {
+        return Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+              color: _kCard, borderRadius: BorderRadius.circular(16)),
+          child: const Center(
+              child: Text('No active order',
+                  style: TextStyle(color: Colors.grey))),
+        );
+      }
+
       return Container(
-        padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
             color: _kCard, borderRadius: BorderRadius.circular(16)),
-        child: const Center(
-            child: Text('No active order',
-                style: TextStyle(color: Colors.grey))),
-      );
-    }
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // Header row
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 14, 10),
+            child: Row(children: [
+              const Text('Current Order',
+                  style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black87)),
+              const Spacer(),
+              _StatusPill(status: o.status),
+            ]),
+          ),
 
-    return Container(
-      decoration: BoxDecoration(
-          color: _kCard, borderRadius: BorderRadius.circular(16)),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        // Header row
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 14, 14, 10),
-          child: Row(children: [
-            const Text('Current Order',
-                style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black87)),
-            const Spacer(),
-            _StatusPill(status: o.status),
-          ]),
-        ),
+          const Divider(height: 1, thickness: 1),
 
-        const Divider(height: 1, thickness: 1),
+          // Items
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: o.items.length,
+            separatorBuilder: (_, __) =>
+                const Divider(height: 1, thickness: 1, indent: 16),
+            itemBuilder: (_, i) =>
+                _OrderItemTile(item: o.items[i], controller: controller),
+          ),
 
-        // Items
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: o.items.length,
-          separatorBuilder: (_, __) =>
-              const Divider(height: 1, thickness: 1, indent: 16),
-          itemBuilder: (_, i) =>
-              _OrderItemTile(item: o.items[i], controller: controller),
-        ),
+          const Divider(height: 1, thickness: 1),
 
-        const Divider(height: 1, thickness: 1),
-
-        // Action buttons: + Update | ✓ Served
-        Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-          child: Row(children: [
-            Expanded(
-              child: OutlinedButton.icon(
-                onPressed: controller.goAddOrUpdate,
-                icon: const Icon(Icons.add, size: 16, color: _kBrown),
-                label: const Text('Update',
-                    style: TextStyle(
-                        color: _kBrown, fontWeight: FontWeight.w600)),
-                style: OutlinedButton.styleFrom(
-                  side: const BorderSide(color: _kBrown),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10)),
+          // Action buttons: + Update | ✓ Served
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+            child: Row(children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: controller.goAddOrUpdate,
+                  icon: const Icon(Icons.add, size: 16, color: _kBrown),
+                  label: const Text('Update',
+                      style: TextStyle(
+                          color: _kBrown, fontWeight: FontWeight.w600)),
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: _kBrown),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Obx(() => ElevatedButton.icon(
-                    onPressed: controller.canMarkServed && !controller.isMarkingServed.value
-                        ? controller.markServed
-                        : null,
-                    icon: controller.isMarkingServed.value
-                        ? const SizedBox(
-                            width: 14, height: 14,
-                            child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.check_circle_outline,
-                            size: 16, color: Colors.white),
-                    label: Text(
-                        controller.isMarkingServed.value ? 'Saving…' : 'Served',
-                        style: const TextStyle(
-                            color: Colors.white, fontWeight: FontWeight.w600)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _kBrown,
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(10)),
-                    ),
-                  )),
-            ),
-          ]),
-        ),
-      ]),
-    );
+              const SizedBox(width: 10),
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: controller.canMarkServed && !controller.isMarkingServed.value
+                      ? controller.markServed
+                      : null,
+                  icon: controller.isMarkingServed.value
+                      ? const SizedBox(
+                          width: 14, height: 14,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white))
+                      : const Icon(Icons.check_circle_outline,
+                          size: 16, color: Colors.white),
+                  label: Text(
+                      controller.isMarkingServed.value ? 'Saving…' : 'Served',
+                      style: const TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.w600)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: _kBrown,
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+              ),
+            ]),
+          ),
+        ]),
+      );
+    });
   }
 }
 
@@ -270,70 +278,278 @@ class _OrderItemTile extends StatelessWidget {
 }
 
 // ── Inline Menu Section (category tabs + item rows) ───────────────────────────
-// Shown below the Current Order card in the screenshot.
-// The full menu-select logic lives in MenuSelectController / View;
-// here we just show a compact version matching the screenshot layout.
 class _InlineMenuSection extends StatelessWidget {
   final TableOrderController controller;
   const _InlineMenuSection({required this.controller});
 
   @override
   Widget build(BuildContext context) {
-    // Category pills
-    const cats = ['All Items', 'Starters', 'Main Course'];
-    // The full interactive menu lives on the MenuSelectView page; this section
-    // is a visual entry point. Tapping any tab goes to menu-select filtered.
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      // Category row
-      SizedBox(
+      _CategoryBar(controller: controller),
+      const SizedBox(height: 10),
+      _ItemList(controller: controller),
+    ]);
+  }
+}
+
+// ── Category Bar ──────────────────────────────────────────────────────────────
+class _CategoryBar extends StatelessWidget {
+  final TableOrderController controller;
+  const _CategoryBar({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final categories = controller.categories;
+      if (categories.isEmpty) return const SizedBox.shrink();
+
+      final cats = [
+        const _CatEntry(id: '__all__', name: 'All Items'),
+        ...categories.map((c) => _CatEntry(id: c.categoryId, name: c.categoryName)),
+      ];
+
+      return SizedBox(
         height: 40,
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: cats.length,
           separatorBuilder: (_, __) => const SizedBox(width: 8),
           itemBuilder: (_, i) {
-            final sel = i == 0;
+            final cat = cats[i];
+            final sel = controller.selectedCatId.value == cat.id;
             return GestureDetector(
-              onTap: controller.goAddOrUpdate,
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              onTap: () => controller.selectCategory(cat.id),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 160),
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 decoration: BoxDecoration(
                   color: sel ? _kOccupied : const Color(0xFFE8E0D8),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: Text(cats[i],
-                    style: TextStyle(
-                        color: sel ? Colors.white : Colors.black54,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 13)),
+                alignment: Alignment.center,
+                child: Text(
+                  cat.name,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: sel ? Colors.white : Colors.black54,
+                  ),
+                ),
               ),
             );
           },
         ),
-      ),
-      const SizedBox(height: 10),
+      );
+    });
+  }
+}
 
-      // Placeholder rows (tapping navigates to full menu-select)
-      // In a real render the menu comes from MenuSelectController.
-      // We show skeleton-style "tap to add" card instead of hardcoded rows.
-      GestureDetector(
-        onTap: controller.goAddOrUpdate,
-        child: Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: _kCard,
-            borderRadius: BorderRadius.circular(14),
+class _CatEntry {
+  final String id;
+  final String name;
+  const _CatEntry({required this.id, required this.name});
+}
+
+// ── Item List ─────────────────────────────────────────────────────────────────
+class _ItemList extends StatelessWidget {
+  final TableOrderController controller;
+  const _ItemList({required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      final items = controller.currentMenuItems;
+      if (items.isEmpty) {
+        return const Center(
+          child: Padding(
+            padding: EdgeInsets.all(20),
+            child: Text('No items in this category', style: TextStyle(color: Colors.grey)),
           ),
-          child: Row(children: [
-            const Icon(Icons.add_circle_outline, color: _kBrown),
-            const SizedBox(width: 12),
-            const Text('Tap to browse and add menu items',
-                style: TextStyle(color: Colors.grey, fontSize: 13)),
-          ]),
+        );
+      }
+      return ListView.separated(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: items.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        itemBuilder: (_, i) => _MenuItemCard(item: items[i], controller: controller),
+      );
+    });
+  }
+}
+
+// ── Menu Item Card ────────────────────────────────────────────────────────────
+class _MenuItemCard extends StatelessWidget {
+  final MenuItemModel item;
+  final TableOrderController controller;
+  const _MenuItemCard({required this.item, required this.controller});
+
+  @override
+  Widget build(BuildContext context) {
+    final unavailable = !item.isAvailable;
+    return Opacity(
+      opacity: unavailable ? 0.45 : 1.0,
+      child: Container(
+        decoration: BoxDecoration(
+          color: _kCard,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
+            ),
+          ],
         ),
+        child: Row(children: [
+          // ── Thumbnail ─────────────────────────────────────────────────
+          ClipRRect(
+            borderRadius: const BorderRadius.horizontal(left: Radius.circular(14)),
+            child: SizedBox(
+              width: 72, height: 80,
+              child: Stack(children: [
+                item.imageUrl.isNotEmpty
+                    ? Image.network(item.imageUrl, width: 72, height: 80, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _ImagePlaceholder())
+                    : _ImagePlaceholder(),
+                if (item.description.toLowerCase().contains('special'))
+                  Positioned(
+                    top: 0, left: 0,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                      color: _kOccupied,
+                      child: const Text('SPECIAL', style: TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.w700)),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+
+          // ── Name + price ──────────────────────────────────────────────
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(
+                  item.itemName,
+                  style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: Colors.black87),
+                  maxLines: 2, overflow: TextOverflow.ellipsis,
+                ),
+                if (item.description.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    item.description,
+                    style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+                const SizedBox(height: 6),
+                Text(
+                  '\$${item.price.toStringAsFixed(2)}',
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _kOccupied),
+                ),
+              ]),
+            ),
+          ),
+
+          // ── Qty selector + Add ────────────────────────────────────────
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: unavailable
+                ? Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(8)),
+                    child: const Text('N/A', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  )
+                : Obx(() {
+                    final q = controller.getQty(item.itemId);
+                    return Column(mainAxisSize: MainAxisSize.min, children: [
+                      Row(mainAxisSize: MainAxisSize.min, children: [
+                        _CircBtn(icon: Icons.remove, onTap: () => controller.decrement(item.itemId), active: q > 0),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          child: Text('$q', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.black87)),
+                        ),
+                        _CircBtn(icon: Icons.add, onTap: () => controller.increment(item.itemId), active: true),
+                      ]),
+                      const SizedBox(height: 6),
+                      GestureDetector(
+                        onTap: q > 0
+                            ? () => _showNoteDialog(Get.context!, item.itemId)
+                            : () => controller.increment(item.itemId),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
+                          decoration: BoxDecoration(color: _kOccupied, borderRadius: BorderRadius.circular(8)),
+                          child: Text(
+                            q > 0 ? 'Note' : 'Add',
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13),
+                          ),
+                        ),
+                      ),
+                    ]);
+                  }),
+          ),
+        ]),
       ),
-    ]);
+    );
+  }
+
+  void _showNoteDialog(BuildContext ctx, String itemId) {
+    final noteCtrl = TextEditingController(text: controller.notes[itemId] ?? '');
+    showDialog(
+      context: ctx,
+      builder: (_) => AlertDialog(
+        title: Text('Note for ${item.itemName}'),
+        content: TextField(
+          controller: noteCtrl,
+          maxLines: 2,
+          decoration: const InputDecoration(hintText: 'e.g. No onions, extra spicy…'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Get.back(), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: _kBrown),
+            onPressed: () {
+              controller.setNote(itemId, noteCtrl.text.trim());
+              Get.back();
+            },
+            child: const Text('Save', style: TextStyle(color: Colors.white)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ImagePlaceholder extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 72, height: 80,
+      color: const Color(0xFFEEE8E2),
+      child: const Icon(Icons.fastfood_outlined, size: 28, color: Color(0xFFCCC4BC)),
+    );
+  }
+}
+
+class _CircBtn extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final bool active;
+  const _CircBtn({required this.icon, required this.onTap, required this.active});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 26, height: 26,
+        decoration: BoxDecoration(
+          color: active ? _kOccupied.withOpacity(0.15) : Colors.grey.shade200,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(icon, size: 15, color: active ? _kOccupied : Colors.grey),
+      ),
+    );
   }
 }
 
@@ -378,66 +594,65 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final o = controller.order.value;
-    if (o == null) return const SizedBox.shrink();
+    return Obx(() {
+      final hasContent = controller.order.value != null || controller.hasSelection;
+      if (!hasContent) return const SizedBox.shrink();
 
-    return Container(
-      height: 78,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFEEEEEE))),
-      ),
-      child: Row(children: [
-        // Total
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Total',
-              style: TextStyle(fontSize: 12, color: Colors.grey)),
-          Text(
-            '\$${controller.total.toStringAsFixed(2)}',
-            style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: Colors.black87),
-          ),
-        ]),
-        const SizedBox(width: 14),
-
-        // Send to Kitchen button
-        Expanded(
-          child: SizedBox(
-            height: 50,
-            child: ElevatedButton.icon(
-              onPressed: controller.isSendingKitchen.value
-                  ? null
-                  : controller.sendToKitchen,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: _kBrown,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-                elevation: 0,
-              ),
-              icon: controller.isSendingKitchen.value
-                  ? const SizedBox(
-                      width: 16, height: 16,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white))
-                  : const Icon(Icons.restaurant_menu,
-                      color: Colors.white, size: 18),
-              label: Text(
-                controller.isSendingKitchen.value
-                    ? 'Sending…'
-                    : 'Send to Kitchen',
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700),
+      return Container(
+        height: 78,
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          border: Border(top: BorderSide(color: Color(0xFFEEEEEE))),
+        ),
+        child: Row(children: [
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Total',
+                style: TextStyle(fontSize: 12, color: Colors.grey)),
+            Text(
+              '₹${controller.total.toStringAsFixed(2)}',
+              style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.black87),
+            ),
+          ]),
+          const SizedBox(width: 14),
+          Expanded(
+            child: SizedBox(
+              height: 50,
+              child: ElevatedButton.icon(
+                onPressed: controller.isSendingKitchen.value
+                    ? null
+                    : controller.sendToKitchen,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _kBrown,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12)),
+                  elevation: 0,
+                ),
+                icon: controller.isSendingKitchen.value
+                    ? const SizedBox(
+                        width: 16, height: 16,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: Colors.white))
+                    : const Icon(Icons.restaurant_menu,
+                        color: Colors.white, size: 18),
+                label: Text(
+                  controller.isSendingKitchen.value
+                      ? 'Sending…'
+                      : 'Send to Kitchen',
+                  style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700),
+                ),
               ),
             ),
           ),
-        ),
-      ]),
-    );
+        ]),
+      );
+    });
   }
 }
 
@@ -488,7 +703,7 @@ class _ChefMsgSheet extends StatelessWidget {
                 color: _kBrown.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text('T${controller.table.tableNumber}',
+              child: Text('T${controller.table?.tableNumber ?? "?"}',
                   style: const TextStyle(
                       color: _kBrown,
                       fontWeight: FontWeight.w700,
